@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oud Tuner - Professional Chromatic Tuner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .tuner-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+        }
+
+        .detected-note {
+            font-size: 3em;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .frequency-display {
+            font-size: 1.2em;
+            opacity: 0.8;
+        }
+
+        .tuner-display {
+            position: relative;
+            margin: 30px 0;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+        }
+
+        .cents-display {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .cents-value {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .cents-label {
+            font-size: 1em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .tuning-indicator {
+            text-align: center;
+            font-size: 1.5em;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+
+        .indicator-flat {
+            color: #ff6b6b;
+        }
+
+        .indicator-sharp {
+            color: #ffd93d;
+        }
+
+        .indicator-intune {
+            color: #6bcf7f;
+        }
+
+        .oud-diagram {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            margin: 30px 0;
+        }
+
+        .string-button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 20px 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .string-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .string-button.active {
+            background: rgba(107, 207, 127, 0.4);
+            border-color: #6bcf7f;
+        }
+
+        .string-note {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .string-freq {
+            font-size: 0.8em;
+            opacity: 0.7;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 15px 30px;
+            color: white;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        button.active {
+            background: #6bcf7f;
+            border-color: #6bcf7f;
+        }
+
+        .waveform-container {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+        }
+
+        .waveform-title {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .settings-panel {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 15px 0;
+        }
+
+        input[type="range"] {
+            width: 200px;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .mode-button {
+            padding: 10px 20px;
+            font-size: 0.9em;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            border-left: 4px solid #6bcf7f;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+
+        .instructions h3 {
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .detected-note {
+                font-size: 2em;
+            }
+
+            .oud-diagram {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+
+        .error-message {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .success-flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(107, 207, 127, 0.3);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .success-flash.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="success-flash" id="successFlash"></div>
+    
+    <div class="container">
+        <header>
+            <h1>🎵 Oud Tuner</h1>
+            <p class="subtitle">Professional Chromatic Tuner for Oud (CFAdgc)</p>
+        </header>
+
+        <div class="tuner-card">
+            <div class="mode-selector">
+                <button class="mode-button active" id="chromaticMode">Chromatic (Auto-detect)</button>
+                <button class="mode-button" id="manualMode">Manual String Selection</button>
+            </div>
+
+            <div class="status-bar">
+                <div>
+                    <div class="detected-note" id="detectedNote">--</div>
+                    <div class="frequency-display" id="frequencyDisplay">--- Hz</div>
+                </div>
+                <div class="cents-display">
+                    <div class="cents-value" id="centsValue">0</div>
+                    <div class="cents-label">cents</div>
+                </div>
+            </div>
+
+            <div class="tuning-indicator" id="tuningIndicator">
+                Pluck a string to begin
+            </div>
+
+            <div class="tuner-display">
+                <canvas id="tunerCanvas" width="600" height="300"></canvas>
+            </div>
+
+            <div class="oud-diagram" id="oudDiagram">
+                <div class="string-button" data-note="C2" data-freq="65.41">
+                    <div class="string-note">C</div>
+                    <div class="string-freq">65.4 Hz</div>
+                </div>
+                <div class="string-button" data-note="F2" data-freq="87.31">
+                    <div class="string-note">F</div>
+                    <div class="string-freq">87.3 Hz</div>
+                </div>
+                <div class="string-button" data-note="A2" data-freq="110.00">
+                    <div class="string-note">A</div>
+                    <div class="string-freq">110.0 Hz</div>
+                </div>
+                <div class="string-button" data-note="D3" data-freq="146.83">
+                    <div class="string-note">D</div>
+                    <div class="string-freq">146.8 Hz</div>
+                </div>
+                <div class="string-button" data-note="G3" data-freq="196.00">
+                    <div class="string-note">G</div>
+                    <div class="string-freq">196.0 Hz</div>
+                </div>
+                <div class="string-button" data-note="C4" data-freq="261.63">
+                    <div class="string-note">C</div>
+                    <div class="string-freq">261.6 Hz</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button id="startButton">Start Tuner</button>
+                <button id="playToneButton" disabled>Play Reference Tone</button>
+                <button id="toggleWaveform">Show Waveform</button>
+            </div>
+
+            <div class="waveform-container" id="waveformContainer" style="display: none;">
+                <div class="waveform-title">Live Waveform</div>
+                <canvas id="waveformCanvas" width="700" height="150"></canvas>
+            </div>
+        </div>
+
+        <div class="tuner-card instructions">
+            <h3>How to Use:</h3>
+            <ul>
+                <li>Click "Start Tuner" and allow microphone access</li>
+                <li>In Chromatic mode, the tuner automatically detects any note you play</li>
+                <li>In Manual mode, select a string first, then tune to that specific note</li>
+                <li>The needle shows how many cents sharp (right) or flat (left) you are</li>
+                <li>Green zone = perfectly in tune (±5 cents)</li>
+                <li>For best results, mute other strings while tuning</li>
+                <li>Click any string to hear its reference tone</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // YIN Pitch Detection Algorithm Implementation
+        class YINDetector {
+            constructor(sampleRate, bufferSize) {
+                this.sampleRate = sampleRate;
+                this.bufferSize = bufferSize;
+                this.threshold = 0.15;
+                this.probabilityThreshold = 0.1;
+            }
+
+            getPitch(buffer) {
+                const yinBuffer = new Float32Array(this.bufferSize / 2);
+                
+                // Step 1: Calculate difference function
+                this.difference(buffer, yinBuffer);
+                
+                // Step 2: Cumulative mean normalized difference
+                this.cumulativeMeanNormalizedDifference(yinBuffer);
+                
+                // Step 3: Absolute threshold
+                const tauEstimate = this.absoluteThreshold(yinBuffer);
+                
+                if (tauEstimate === -1) {
+                    return { pitch: -1, probability: 0 };
+                }
+                
+                // Step 4: Parabolic interpolation
+                const betterTau = this.parabolicInterpolation(yinBuffer, tauEstimate);
+                
+                const pitch = this.sampleRate / betterTau;
+                const probability = 1 - yinBuffer[tauEstimate];
+                
+                return { pitch, probability };
+            }
+
+            difference(buffer, yinBuffer) {
+                for (let tau = 0; tau < yinBuffer.length; tau++) {
+                    let sum = 0;
+                    for (let i = 0; i < yinBuffer.length; i++) {
+                        const delta = buffer[i] - buffer[i + tau];
+                        sum += delta * delta;
+                    }
+                    yinBuffer[tau] = sum;
+                }
+            }
+
+            cumulativeMeanNormalizedDifference(yinBuffer) {
+                let runningSum = 0;
+                yinBuffer[0] = 1;
+                
+                for (let tau = 1; tau < yinBuffer.length; tau++) {
+                    runningSum += yinBuffer[tau];
+                    yinBuffer[tau] *= tau / runningSum;
+                }
+            }
+
+            absoluteThreshold(yinBuffer) {
+                let tau;
+                for (tau = 2; tau < yinBuffer.length; tau++) {
+                    if (yinBuffer[tau] < this.threshold) {
+                        while (tau + 1 < yinBuffer.length && yinBuffer[tau + 1] < yinBuffer[tau]) {
+                            tau++;
+                        }
+                        return tau;
+                    }
+                }
+                return -1;
+            }
+
+            parabolicInterpolation(yinBuffer, tau) {
+                if (tau < 1 || tau >= yinBuffer.length - 1) {
+                    return tau;
+                }
+                
+                const s0 = yinBuffer[tau - 1];
+                const s1 = yinBuffer[tau];
+                const s2 = yinBuffer[tau + 1];
+                
+                const adjustment = (s2 - s0) / (2 * (2 * s1 - s2 - s0));
+                return tau + adjustment;
+            }
+        }
+
+        // Main Tuner Application
+        class OudTuner {
+            constructor() {
+                this.audioContext = null;
+                this.analyser = null;
+                this.microphone = null;
+                this.detector = null;
+                this.isRunning = false;
+                this.mode = 'chromatic'; // 'chromatic' or 'manual'
+                this.targetNote = null;
+                this.smoothedCents = 0;
+                this.smoothedFrequency = 0;
+                this.smoothingFactor = 0.25;
+                this.lastUpdateTime = 0;
+                this.updateInterval = 33; // ~30 Hz
+                this.oscillator = null;
+                this.gainNode = null;
+                
+                this.setupCanvas();
+                this.setupEventListeners();
+                this.drawStaticNeedle();
+            }
+
+            setupCanvas() {
+                this.canvas = document.getElementById('tunerCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.waveformCanvas = document.getElementById('waveformCanvas');
+                this.waveformCtx = this.waveformCanvas.getContext('2d');
+                
+                // Make canvas responsive
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+            }
+
+            resizeCanvas() {
+                const container = this.canvas.parentElement;
+                const width = Math.min(600, container.clientWidth);
+                this.canvas.style.width = width + 'px';
+                this.canvas.style.height = (width / 2) + 'px';
+                
+                if (this.waveformCanvas) {
+                    this.waveformCanvas.style.width = width + 'px';
+                }
+            }
+
+            setupEventListeners() {
+                document.getElementById('startButton').addEventListener('click', () => this.toggleTuner());
+                document.getElementById('playToneButton').addEventListener('click', () => this.playReferenceTone());
+                document.getElementById('chromaticMode').addEventListener('click', () => this.setMode('chromatic'));
+                document.getElementById('manualMode').addEventListener('click', () => this.setMode('manual'));
+                document.getElementById('toggleWaveform').addEventListener('click', () => this.toggleWaveform());
+                
+                // String selection
+                document.querySelectorAll('.string-button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const note = e.currentTarget.dataset.note;
+                        const freq = parseFloat(e.currentTarget.dataset.freq);
+                        this.selectString(note, freq);
+                    });
+                });
+            }
+
+            async toggleTuner() {
+                if (this.isRunning) {
+                    this.stop();
+                } else {
+                    await this.start();
+                }
+            }
+
+            async start() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                        latencyHint: 'interactive',
+                        sampleRate: 48000
+                    });
+
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: false,
+                            noiseSuppression: false,
+                            autoGainControl: false,
+                            latency: 0.02
+                        }
+                    });
+
+                    this.microphone = this.audioContext.createMediaStreamSource(stream);
+                    this.analyser = this.audioContext.createAnalyser();
+                    this.analyser.fftSize = 8192;
+                    this.analyser.smoothingTimeConstant = 0;
+                    
+                    this.microphone.connect(this.analyser);
+                    
+                    this.detector = new YINDetector(this.audioContext.sampleRate, this.analyser.fftSize);
+                    
+                    this.isRunning = true;
+                    document.getElementById('startButton').textContent = 'Stop Tuner';
+                    document.getElementById('startButton').classList.add('active');
+                    document.getElementById('playToneButton').disabled = false;
+                    
+                    this.processAudio();
+                } catch (error) {
+                    console.error('Error starting tuner:', error);
+                    alert('Could not access microphone. Please check permissions.');
+                }
+            }
+
+            stop() {
+                this.isRunning = false;
+                
+                if (this.microphone) {
+                    this.microphone.disconnect();
+                    this.microphone.mediaStream.getTracks().forEach(track => track.stop());
+                }
+                
+                if (this.audioContext) {
+                    this.audioContext.close();
+                }
+                
+                document.getElementById('startButton').textContent = 'Start Tuner';
+                document.getElementById('startButton').classList.remove('active');
+                document.getElementById('playToneButton').disabled = true;
+                
+                this.resetDisplay();
+            }
+
+            processAudio() {
+                if (!this.isRunning) return;
+
+                const bufferLength = this.analyser.fftSize;
+                const buffer = new Float32Array(bufferLength);
+                this.analyser.getFloatTimeDomainData(buffer);
+                
+                // Calculate RMS for noise gating
+                let rms = 0;
+                for (let i = 0; i < buffer.length; i++) {
+                    rms += buffer[i] * buffer[i];
+                }
+                rms = Math.sqrt(rms / buffer.length);
+                
+                const now = Date.now();
+                
+                if (rms > 0.01 && now - this.lastUpdateTime > this.updateInterval) {
+                    const result = this.detector.getPitch(buffer);
+                    
+                    if (result.pitch > 40 && result.pitch < 2000 && result.probability > 0.85) {
+                        this.updateDisplay(result.pitch, result.probability);
+                        this.lastUpdateTime = now;
+                    }
+                }
+                
+                this.drawWaveform(buffer);
+                requestAnimationFrame(() => this.processAudio());
+            }
+
+            updateDisplay(frequency, confidence) {
+                // Smooth frequency
+                if (this.smoothedFrequency === 0) {
+                    this.smoothedFrequency = frequency;
+                } else {
+                    this.smoothedFrequency += this.smoothingFactor * (frequency - this.smoothedFrequency);
+                }
+                
+                let targetFreq, noteName;
+                
+                if (this.mode === 'chromatic' || !this.targetNote) {
+                    // Auto-detect closest note
+                    const noteInfo = this.frequencyToNote(this.smoothedFrequency);
+                    noteName = noteInfo.note;
+                    targetFreq = noteInfo.frequency;
+                } else {
+                    // Manual mode - use selected target
+                    noteName = this.targetNote.note;
+                    targetFreq = this.targetNote.frequency;
+                }
+                
+                // Calculate cents
+                const cents = 1200 * Math.log2(this.smoothedFrequency / targetFreq);
+                
+                // Smooth cents
+                this.smoothedCents += this.smoothingFactor * (cents - this.smoothedCents);
+                
+                // Update UI
+                document.getElementById('detectedNote').textContent = noteName;
+                document.getElementById('frequencyDisplay').textContent = `${this.smoothedFrequency.toFixed(2)} Hz`;
+                document.getElementById('centsValue').textContent = this.smoothedCents.toFixed(0);
+                
+                // Update tuning indicator
+                const indicator = document.getElementById('tuningIndicator');
+                if (Math.abs(this.smoothedCents) < 5) {
+                    indicator.textContent = '✓ IN TUNE';
+                    indicator.className = 'tuning-indicator indicator-intune';
+                    this.flashSuccess();
+                } else if (this.smoothedCents < -5) {
+                    indicator.textContent = '← FLAT - Tighten String';
+                    indicator.className = 'tuning-indicator indicator-flat';
+                } else {
+                    indicator.textContent = 'SHARP - Loosen String →';
+                    indicator.className = 'tuning-indicator indicator-sharp';
+                }
+                
+                // Draw needle
+                this.drawNeedle(this.smoothedCents);
+            }
+
+            frequencyToNote(frequency) {
+                const A4 = 440;
+                const C0 = A4 * Math.pow(2, -4.75);
+                const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+                
+                const halfSteps = 12 * Math.log2(frequency / C0);
+                const noteIndex = Math.round(halfSteps);
+                const octave = Math.floor(noteIndex / 12);
+                const note = noteNames[noteIndex % 12];
+                
+                const noteFreq = C0 * Math.pow(2, noteIndex / 12);
+                
+                return {
+                    note: `${note}${octave}`,
+                    frequency: noteFreq
+                };
+            }
+
+            drawNeedle(cents) {
+                const canvas = this.canvas;
+                const ctx = this.ctx;
+                const width = canvas.width;
+                const height = canvas.height;
+                
+                ctx.clearRect(0, 0, width, height);
+                
+                // Draw meter background
+                const centerX = width / 2;
+                const centerY = height - 50;
+                const radius = Math.min(width, height) - 60;
+                
+                // Draw color zones
+                const startAngle = Math.PI;
+                const endAngle = 2 * Math.PI;
+                
+                // Red zone (left - flat)
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, startAngle, startAngle + 0.3, false);
+                ctx.strokeStyle = 'rgba(255, 107, 107, 0.3)';
+                ctx.lineWidth = 40;
+                ctx.stroke();
+                
+                // Yellow zone
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, startAngle + 0.3, startAngle + 0.45, false);
+                ctx.strokeStyle = 'rgba(255, 217, 61, 0.3)';
+                ctx.lineWidth = 40;
+                ctx.stroke();
+                
+                // Green zone (center - in tune)
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, startAngle + 0.45, startAngle + 0.55, false);
+                ctx.strokeStyle = 'rgba(107, 207, 127, 0.5)';
+                ctx.lineWidth = 40;
+                ctx.stroke();
+                
+                // Yellow zone
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, startAngle + 0.55, startAngle + 0.7, false);
+                ctx.strokeStyle = 'rgba(255, 217, 61, 0.3)';
+                ctx.lineWidth = 40;
+                ctx.stroke();
+                
+                // Red zone (right - sharp)
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, startAngle + 0.7, endAngle, false);
+                ctx.strokeStyle = 'rgba(255, 107, 107, 0.3)';
+                ctx.lineWidth = 40;
+                ctx.stroke();
+                
+                // Draw tick marks
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.lineWidth = 2;
+                for (let i = -50; i <= 50; i += 10) {
+                    const angle = startAngle + (i / 100 + 0.5) * Math.PI;
+                    const innerRadius = radius - 30;
+                    const outerRadius = radius + 10;
+                    
+                    const x1 = centerX + innerRadius * Math.cos(angle);
+                    const y1 = centerY + innerRadius * Math.sin(angle);
+                    const x2 = centerX + outerRadius * Math.cos(angle);
+                    const y2 = centerY + outerRadius * Math.sin(angle);
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+                    
+                    // Labels
+                    if (i % 25 === 0) {
+                        ctx.fillStyle = 'white';
+                        ctx.font = 'bold 18px Arial';
+                        ctx.textAlign = 'center';
+                        const labelRadius = radius + 35;
+                        const labelX = centerX + labelRadius * Math.cos(angle);
+                        const labelY = centerY + labelRadius * Math.sin(angle);
+                        ctx.fillText(i.toString(), labelX, labelY + 6);
+                    }
+                }
+                
+                // Draw needle
+                const clampedCents = Math.max(-50, Math.min(50, cents));
+                const needleAngle = startAngle + (clampedCents / 100 + 0.5) * Math.PI;
+                const needleLength = radius - 20;
+                
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(needleAngle);
+                
+                // Needle shadow
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                ctx.shadowBlur = 10;
+                ctx.shadowOffsetX = 2;
+                ctx.shadowOffsetY = 2;
+                
+                // Needle
+                ctx.beginPath();
+                ctx.moveTo(0, -8);
+                ctx.lineTo(needleLength, 0);
+                ctx.lineTo(0, 8);
+                ctx.closePath();
+                
+                const gradient = ctx.createLinearGradient(0, 0, needleLength, 0);
+                gradient.addColorStop(0, '#ffffff');
+                gradient.addColorStop(1, Math.abs(cents) < 5 ? '#6bcf7f' : '#ff6b6b');
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                
+                ctx.restore();
+                
+                // Center circle
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 12, 0, 2 * Math.PI);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.strokeStyle = '#1e3c72';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+
+            drawStaticNeedle() {
+                this.drawNeedle(0);
+            }
+
+            drawWaveform(buffer) {
+                if (!document.getElementById('waveformContainer').style.display || 
+                    document.getElementById('waveformContainer').style.display === 'none') {
+                    return;
+                }
+                
+                const canvas = this.waveformCanvas;
+                const ctx = this.waveformCtx;
+                const width = canvas.width;
+                const height = canvas.height;
+                
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.fillRect(0, 0, width, height);
+                
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#6bcf7f';
+                ctx.beginPath();
+                
+                const sliceWidth = width / buffer.length;
+                let x = 0;
+                
+                for (let i = 0; i < buffer.length; i++) {
+                    const v = buffer[i];
+                    const y = (v + 1) * height / 2;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                    
+                    x += sliceWidth;
+                }
+                
+                ctx.stroke();
+            }
+
+            playReferenceTone() {
+                if (this.oscillator) {
+                    this.stopReferenceTone();
+                    return;
+                }
+                
+                const freq = this.targetNote ? this.targetNote.frequency : 440;
+                
+                this.oscillator = this.audioContext.createOscillator();
+                this.gainNode = this.audioContext.createGain();
+                
+                this.oscillator.type = 'sine';
+                this.oscillator.frequency.value = freq;
+                
+                this.gainNode.gain.value = 0.3;
+                
+                this.oscillator.connect(this.gainNode);
+                this.gainNode.connect(this.audioContext.destination);
+                
+                this.oscillator.start();
+                
+                document.getElementById('playToneButton').textContent = 'Stop Tone';
+                document.getElementById('playToneButton').classList.add('active');
+                
+                // Auto-stop after 3 seconds
+                setTimeout(() => {
+                    if (this.oscillator) {
+                        this.stopReferenceTone();
+                    }
+                }, 3000);
+            }
+
+            stopReferenceTone() {
+                if (this.oscillator) {
+                    this.oscillator.stop();
+                    this.oscillator.disconnect();
+                    this.oscillator = null;
+                    this.gainNode.disconnect();
+                    this.gainNode = null;
+                    
+                    document.getElementById('playToneButton').textContent = 'Play Reference Tone';
+                    document.getElementById('playToneButton').classList.remove('active');
+                }
+            }
+
+            setMode(mode) {
+                this.mode = mode;
+                
+                document.getElementById('chromaticMode').classList.toggle('active', mode === 'chromatic');
+                document.getElementById('manualMode').classList.toggle('active', mode === 'manual');
+                
+                if (mode === 'chromatic') {
+                    this.targetNote = null;
+                    document.querySelectorAll('.string-button').forEach(btn => btn.classList.remove('active'));
+                }
+            }
+
+            selectString(note, frequency) {
+                if (this.mode === 'chromatic') {
+                    this.setMode('manual');
+                }
+                
+                this.targetNote = { note, frequency };
+                
+                document.querySelectorAll('.string-button').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.note === note);
+                });
+                
+                this.stopReferenceTone();
+                this.playReferenceTone();
+            }
+
+            toggleWaveform() {
+                const container = document.getElementById('waveformContainer');
+                const button = document.getElementById('toggleWaveform');
+                
+                if (container.style.display === 'none' || !container.style.display) {
+                    container.style.display = 'block';
+                    button.textContent = 'Hide Waveform';
+                    button.classList.add('active');
+                } else {
+                    container.style.display = 'none';
+                    button.textContent = 'Show Waveform';
+                    button.classList.remove('active');
+                }
+            }
+
+            flashSuccess() {
+                const flash = document.getElementById('successFlash');
+                flash.classList.add('show');
+                setTimeout(() => flash.classList.remove('show'), 200);
+            }
+
+            resetDisplay() {
+                document.getElementById('detectedNote').textContent = '--';
+                document.getElementById('frequencyDisplay').textContent = '--- Hz';
+                document.getElementById('centsValue').textContent = '0';
+                document.getElementById('tuningIndicator').textContent = 'Pluck a string to begin';
+                document.getElementById('tuningIndicator').className = 'tuning-indicator';
+                this.smoothedCents = 0;
+                this.smoothedFrequency = 0;
+                this.drawStaticNeedle();
+            }
+        }
+
+        // Initialize tuner when page loads
+        let tuner;
+        window.addEventListener('DOMContentLoaded', () => {
+            tuner = new OudTuner();
+        });
+    </script>
+</body>
+</html>
